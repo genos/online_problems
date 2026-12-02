@@ -1,0 +1,16 @@
+cabal-version: 3.14
+name: day02
+version: 0.1.0.0
+license: MIT
+author: Graham Enos
+maintainer: graham.enos@gmail.com
+build-type: Simple
+
+executable day02
+  main-is: Main.hs
+  default-language: GHC2024
+  ghc-options: -Wall
+  build-depends:
+    attoparsec ^>=0.14.4,
+    base ^>=4.20.2.0,
+    text ^>=2.1.5
