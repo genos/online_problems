@@ -4,7 +4,6 @@ import Data.Attoparsec.Text qualified as A
 import Data.Char (toLower)
 import Data.Foldable (traverse_)
 import Data.Functor (($>))
-import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as M
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
@@ -12,41 +11,40 @@ import Data.Text.IO qualified as T
 
 data Color = R | O | Y | G | B | V deriving (Eq, Ord, Enum, Bounded, Show)
 
-colorStr :: String
-colorStr = toLower <$> concatMap show [minBound :: Color ..]
-
-numColors :: Int
-numColors = length colorStr
+colors :: [Color]
+colors = [minBound ..]
 
 type Program = [Color]
 
 parse_ :: Text -> Program
 parse_ = either (error "Bad parse") id . A.parseOnly (A.many1' color)
   where
-    color = A.choice [A.char x $> c | (x, c) <- zip colorStr [minBound ..]]
+    color = A.choice [A.char x $> c | (x, c) <- zip str [minBound ..]]
+    str = toLower <$> concatMap show colors
 
-data Robot = Robot {_d :: {-# UNPACK #-} !Int, _c :: {-# UNPACK #-} !Color}
+data Robot = Robot
+  { _dist :: {-# UNPACK #-} !Int,
+    _curr :: {-# UNPACK #-} !Color
+  }
 
-execute :: Program -> Int
-execute = _d . foldl' step (Robot 0 R)
+solve :: (Program -> Program) -> Program -> Int
+solve f = _dist . foldl' step (Robot 0 R) . f
   where
-    step (Robot d c) s =
-      let n = if c == s then numColors else (fromEnum s - fromEnum c) `mod` numColors
-       in Robot (d + n) s
+    step (Robot dist curr) c = Robot (dist + k) c
+      where
+        k = if curr == c then n else (fromEnum c - fromEnum curr) `mod` n
+        n = length colors
 
 part1 :: Program -> Int
-part1 = execute
-
-sorted :: Program -> Program
-sorted prog =
-  let cs = counts prog
-   in concat [replicate (fromMaybe 0 $ cs M.!? c) c | c <- [R, V, B, G, Y, O]]
-
-counts :: Program -> Map Color Int
-counts = M.fromListWith (+) . fmap (,1)
+part1 = solve id
 
 part2 :: Program -> Int
-part2 = execute . sorted
+part2 = solve sorted
+  where
+    sorted prog =
+      let ns = M.fromListWith (+) $ fmap (,1) prog
+          (r, cs) = splitAt 1 colors
+       in concat [replicate (fromMaybe 0 $ ns M.!? c) c | c <- r ++ reverse cs]
 
 main :: IO ()
 main = do
