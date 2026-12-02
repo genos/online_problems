@@ -8,9 +8,11 @@ build-type: Simple
 
 executable day01
   build-depends:
-    containers^>=0.8.1,
+    containers ^>=0.8.1,
     base ^>=4.20.2.0,
 
   main-is: Main.hs
   default-language: GHC2024
-  ghc-options: -Wall -Wunused-packages
+  ghc-options:
+    -Wall
+    -Wunused-packages
