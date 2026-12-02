@@ -17,13 +17,12 @@ parse_ = either (error "Bad parse") id . A.parseOnly (A.many1' color)
 
 data Robot = Robot {_d :: {-# UNPACK #-} !Int, _c :: {-# UNPACK #-} !Int}
 
-step :: Robot -> Int -> Robot
-step (Robot d c) i = Robot (d + n) i
-  where
-    n = if c == i then numColors else (i - c) `mod` numColors
-
 part1 :: Program -> Int
 part1 = _d . foldl' step (Robot 0 0)
+  where
+    step (Robot d c) i =
+      let n = if c == i then numColors else (i - c) `mod` numColors
+       in Robot (d + n) i
 
 main :: IO ()
 main = do
