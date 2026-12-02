@@ -5,32 +5,25 @@ import Data.Functor (($>))
 import Data.Text (Text)
 import Data.Text.IO qualified as T
 
-data Color = R | O | Y | G | B | V deriving (Eq, Ord, Enum, Bounded, Show)
-
 numColors :: Int
-numColors = 1 + fromEnum (maxBound :: Color)
+numColors = length "roygbv"
 
-type Program = [Color]
+type Program = [Int]
 
 parse_ :: Text -> Program
 parse_ = either (error "Bad parse") id . A.parseOnly (A.many1' color)
   where
-    color = A.choice [A.char x $> c | (x, c) <- zip "roygbv" [minBound .. maxBound]]
+    color = A.choice [A.char x $> c | (x, c) <- zip "roygbv" [0 ..]]
 
-data Robot = Robot
-  { _dist :: {-# UNPACK #-} !Int,
-    _curr :: {-# UNPACK #-} !Int
-  }
-  deriving (Show)
+data Robot = Robot {_d :: {-# UNPACK #-} !Int, _c :: {-# UNPACK #-} !Int}
 
-step :: Robot -> Color -> Robot
-step (Robot dist curr) c = Robot (dist + n) c'
+step :: Robot -> Int -> Robot
+step (Robot d c) i = Robot (d + n) i
   where
-    c' = fromEnum c
-    n = if curr == c' then numColors else (c' - curr) `mod` numColors
+    n = if c == i then numColors else (i - c) `mod` numColors
 
 part1 :: Program -> Int
-part1 = _dist . foldl' step (Robot 0 0)
+part1 = _d . foldl' step (Robot 0 0)
 
 main :: IO ()
 main = do
