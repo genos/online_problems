@@ -1,0 +1,19 @@
+cabal-version: 3.14
+name: day03
+version: 0.1.0.0
+license: MIT
+author: Graham Enos
+maintainer: graham.enos@gmail.com
+build-type: Simple
+
+executable day03
+  main-is: Main.hs
+  default-language: GHC2024
+  build-depends:
+    base ^>=4.20.2.0,
+    containers ^>=0.8.1,
+    linear ^>=1.23.3
+
+  ghc-options:
+    -Wall
+    -Wunused-packages
