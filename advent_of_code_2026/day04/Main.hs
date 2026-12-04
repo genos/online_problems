@@ -24,10 +24,11 @@ clears = (`elem` [0, 1]) . length . nub . filter (/= Irrelevant)
 cycleLen :: Barcode -> Int
 cycleLen b = minimum [n | n <- [1 .. length b], all clears . transpose $ chunksOf n b]
 
-part1 :: [Barcode] -> Int
+part1, part2 :: [Barcode] -> Int
 part1 = sum . fmap cycleLen
+part2 = cycleLen . concat
 
 main :: IO ()
 main = do
   codes <- parse_ <$> T.readFile "input.txt"
-  traverse_ (print . ($ codes)) [part1]
+  traverse_ (print . ($ codes)) [part1, part2]
