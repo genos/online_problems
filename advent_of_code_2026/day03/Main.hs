@@ -20,8 +20,7 @@ solve :: (Int -> [[XY]]) -> Map -> Int
 solve candidates (Map ts sz) = sum . fmap count $ S.toList ts
   where
     count xy = sum [sqrs xy n | n <- [1 .. sz]]
-    sqrs xy n = length . filter (sqr xy) $ candidates n
-    sqr xy = all ((`S.member` ts) . (xy +))
+    sqrs xy n = length . filter (all ((`S.member` ts) . (xy +))) $ candidates n
 
 part1, part2 :: Map -> Int
 part1 = solve $ \n -> [[V2 0 n, V2 n 0, V2 n n]]

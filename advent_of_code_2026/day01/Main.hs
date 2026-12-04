@@ -1,12 +1,17 @@
 module Main (main) where
 
 import Data.Foldable (traverse_)
-import Data.IntMap.Strict qualified as IM
+import Data.IntMap.Strict (assocs, fromListWith)
 import Data.List (sortOn)
 import Data.Ord (Down (..))
 
 sortedByCount :: [String] -> [Int]
-sortedByCount = fmap fst . sortOn (Down . snd) . IM.assocs . IM.fromListWith (+) . fmap ((,1 :: Int) . read)
+sortedByCount =
+  fmap fst
+    . sortOn (Down . snd)
+    . assocs
+    . fromListWith (+)
+    . fmap ((,1 :: Int) . read)
 
 part1, part2 :: [Int] -> Int
 part1 = product . take 3
