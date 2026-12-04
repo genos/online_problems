@@ -1,0 +1,18 @@
+cabal-version: 3.14
+name: day04
+version: 0.1.0.0
+license: MIT
+build-type: Simple
+
+executable day04
+  main-is: Main.hs
+  default-language: GHC2024
+  build-depends:
+    split ^>=0.2.5.1,
+    attoparsec ^>=0.14.4,
+    base ^>=4.20.2.0,
+    text ^>=2.1.5,
+
+  ghc-options:
+    -Wall
+    -Wunused-packages

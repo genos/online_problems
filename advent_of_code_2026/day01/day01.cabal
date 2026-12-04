@@ -2,8 +2,6 @@ cabal-version: 3.14
 name: day01
 version: 0.1.0.0
 license: MIT
-author: Graham Enos
-maintainer: graham.enos@gmail.com
 build-type: Simple
 
 executable day01
