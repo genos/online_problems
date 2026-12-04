@@ -9,9 +9,7 @@ executable day04
   default-language: GHC2024
   build-depends:
     split ^>=0.2.5.1,
-    attoparsec ^>=0.14.4,
     base ^>=4.20.2.0,
-    text ^>=2.1.5,
 
   ghc-options:
     -Wall
