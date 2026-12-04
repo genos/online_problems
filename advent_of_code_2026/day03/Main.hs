@@ -14,10 +14,9 @@ parse :: String -> Map
 parse s = Map ts cs rs
   where
     ts = S.fromList [V2 x y | (y, l) <- zip [0 ..] $ lines s, (x, t) <- zip [0 ..] l, t == '#']
-    cs = [S.findMin xs .. S.findMax xs]
-    rs = [S.findMin ys .. S.findMax ys]
-    xs = S.map (^. _x) ts
-    ys = S.map (^. _y) ts
+    range ns = [S.findMin ns .. S.findMax ns]
+    cs = range $ S.map (^. _x) ts
+    rs = range $ S.map (^. _y) ts
 
 solve :: (Int -> [XY]) -> Map -> Int
 solve candidates (Map ts rs cs) = sum . fmap count $ S.toList ts
