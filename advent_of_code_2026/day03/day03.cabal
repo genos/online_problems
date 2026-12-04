@@ -12,7 +12,6 @@ executable day03
   build-depends:
     base ^>=4.20.2.0,
     containers ^>=0.8.1,
-    lens ^>=5.3.6,
     linear ^>=1.23.3
 
   ghc-options:
