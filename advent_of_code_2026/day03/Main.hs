@@ -19,15 +19,21 @@ parse s = Map ts cs rs
     xs = S.map (^. _x) ts
     ys = S.map (^. _y) ts
 
+minD :: Map -> XY -> Word
+minD (Map _ cs rs) (V2 x y) = min (maximum cs - x) (maximum rs - y)
+
+-- sqr :: Map -> XY -> (Map -> XY -> [XY]) -> Bool
+-- sqr m@(Map ts _ _) xy f = and [p `S.member` ts | p <- f m xy]
+
 solve :: (Map -> XY -> Word -> Bool) -> Map -> Int
-solve sqr m@(Map ts cs rs) = sum . fmap count $ S.toList ts
+solve f m@(Map ts _ _) = sum . fmap count $ S.toList ts
   where
-    count p@(V2 x y) = length [n | n <- [1 .. min (maximum cs - x) (maximum rs - y)], sqr m p n]
+    count xy = length [n | n <- [1 .. minD m xy], f m xy n]
 
 part1 :: Map -> Int
-part1 = solve sqr
+part1 = solve f
   where
-    sqr (Map ts _ _) p n = and [xy `S.member` ts | xy <- (p +) <$> [V2 0 0, V2 0 n, V2 n 0, V2 n n]]
+    f (Map ts _ _) xy n = and [p `S.member` ts | p <- (xy +) <$> [V2 0 0, V2 0 n, V2 n 0, V2 n n]]
 
 main :: IO ()
 main = do
