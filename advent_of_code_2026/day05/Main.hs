@@ -4,11 +4,12 @@ module Main (main) where
 
 import Data.Attoparsec.Text qualified as A
 import Data.Foldable (traverse_)
+import Data.IntSet (IntSet)
 import Data.IntSet qualified as IS
 import Data.List (unfoldr)
-import Data.Maybe (catMaybes)
 import Data.Text (Text)
 import Data.Text.IO qualified as T
+import Data.Tuple (swap)
 
 data Button = App Int | Mul Int | Div Int | Conv Int Int | Oct | Bksp
 
@@ -35,29 +36,24 @@ push n = \case
 
 rdig :: Int -> Int -> [Int]
 rdig _ 0 = [0]
-rdig b n =
-  unfoldr
-    (\k -> if k == 0 then Nothing else let (q, r) = k `divMod` b in Just (r, q))
-    n
+rdig b n = unfoldr (\k -> if k == 0 then Nothing else Just . swap $ k `divMod` b) n
 
 num :: [Int] -> Int
 num = foldr (\a b -> 10 * b + a) 0
 
+step :: (Int -> Button -> [Int]) -> [Button] -> IntSet -> IntSet
+step f bs ns = ns `IS.union` IS.fromList ([n' | n <- IS.toList ns, b <- bs, n' <- f n b])
+
 part1 :: [Button] -> Int
-part1 = IS.foldl' (+) 0 . upTo (3 :: Int)
+part1 bs = IS.foldl' (+) 0 . step f bs . step f bs . step f bs $ IS.singleton 0
   where
-    upTo k bs
-      | k <= 0 = IS.singleton 0
-      | otherwise =
-          let ns = upTo (pred k) bs
-           in ns `IS.union` IS.fromList [push n b | n <- IS.toList ns, b <- bs]
+    f n b = [push n b]
 
 part2 :: [Button] -> Int
-part2 bs = IS.foldl' (+) 0 $ go (IS.singleton 0)
+part2 bs = IS.foldl' (+) 0 . go $ IS.singleton 0
   where
-    go ns = let ns' = step ns in if ns' == ns then ns else go ns'
-    step ns = ns `IS.union` IS.fromList (catMaybes [push' n b | n <- IS.toList ns, b <- bs])
-    push' n b = let n' = push n b in if n' <= 9999 then Just n' else Nothing
+    go ns = let ns' = step f bs ns in if ns' == ns then ns else go ns'
+    f n b = [n' | let n' = push n b, n' <= 9999]
 
 main :: IO ()
 main = do
