@@ -29,14 +29,13 @@ parse = either (error "Bad parse") H.fromList . A.parseOnly (line `A.sepBy1` A.c
     between = Between <$> (" is between " *> name) <*> (" and " *> name)
     num = (A.char '+' *> A.decimal) <|> A.signed A.decimal
 
-locate :: Text -> HashMap Text Position -> V2 Int
-locate k h = case h H.! k of
-  At xy -> xy
-  Offset xy t -> xy + locate t h
-  Between a b -> (`div` 2) <$> locate a h + locate b h
-
 part1 :: HashMap Text Position -> V2 Int
 part1 = locate "SHOVEL"
+  where
+    locate k h = case h H.! k of
+      At xy -> xy
+      Offset xy t -> xy + locate t h
+      Between a b -> (`div` 2) <$> locate a h + locate b h
 
 main :: IO ()
 main = do
