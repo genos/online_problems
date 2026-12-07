@@ -12,6 +12,7 @@ executable day07
     base ^>=4.20.2.0,
     unordered-containers ^>= 0.2.21.1,
     linear ^>= 1.23.3,
+    sbv ^>= 14.9,
     text ^>= 2.1.5,
 
   ghc-options:
