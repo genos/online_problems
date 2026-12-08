@@ -26,8 +26,7 @@ part1 (Params seed start len) = go (0 :: Int) seed
       | otherwise =
           let n' = succ n
               end = T.reverse . T.take n' $ T.drop n p
-              p' = T.append p end
-           in go n' p'
+           in go n' $ T.append p end
 
 main :: IO ()
 main = do
