@@ -1,5 +1,4 @@
 use anyhow::{Context, Error, anyhow, bail};
-use rayon::prelude::*;
 use std::{fs, str::FromStr};
 
 #[derive(Debug)]
@@ -25,7 +24,6 @@ impl Op {
 
 #[derive(PartialEq, Eq, Debug)]
 enum Cond {
-    Always,
     LT(i64),
     GT(i64),
 }
@@ -33,7 +31,7 @@ enum Cond {
 #[derive(Debug)]
 struct Instruction {
     op: Op,
-    cond: Cond,
+    cond: Option<Cond>,
 }
 
 impl FromStr for Instruction {
@@ -60,12 +58,12 @@ impl FromStr for Instruction {
                     .parse()
                     .with_context(|| format!("Can't parse {n} as a number"))?;
                 match gl {
-                    "<" => Cond::LT(i),
-                    ">" => Cond::GT(i),
+                    "<" => Some(Cond::LT(i)),
+                    ">" => Some(Cond::GT(i)),
                     _ => Err(anyhow!("Not '<' or '>': {gl}"))?,
                 }
             }
-            [] => Cond::Always,
+            [] => None,
             _ => Err(anyhow!("More tokens at end: {}", tokens[5..].join(" ")))?,
         };
         Ok(Self { op, cond })
@@ -75,9 +73,9 @@ impl FromStr for Instruction {
 fn part1(ins: &[Instruction]) -> i64 {
     ins.iter()
         .fold(2026, |acc, Instruction { op, cond }| match cond {
-            Cond::Always => op.apply(acc),
-            Cond::LT(n) if acc < *n => op.apply(acc),
-            Cond::GT(n) if acc > *n => op.apply(acc),
+            None => op.apply(acc),
+            Some(Cond::LT(n)) if acc < *n => op.apply(acc),
+            Some(Cond::GT(n)) if acc > *n => op.apply(acc),
             _ => acc,
         })
 }
@@ -87,16 +85,16 @@ fn part2(ins: &[Instruction]) -> i64 {
     for i in ins.iter().rev() {
         dbg!(&ys, &i);
         ys = ys
-            .par_iter()
-            .flat_map(|&(lo, hi)| {
+            .into_iter()
+            .flat_map(|(lo, hi)| {
                 let mut out = vec![];
                 let (mut i_lo, mut i_hi) = (i.op.inv(lo), i.op.inv(hi));
                 if i_lo > i_hi {
                     std::mem::swap(&mut i_lo, &mut i_hi);
                 }
                 match i.cond {
-                    Cond::Always => out.push((i_lo, i_hi)),
-                    Cond::LT(n) => {
+                    None => out.push((i_lo, i_hi)),
+                    Some(Cond::LT(n)) => {
                         if n < lo {
                             out.push((lo, hi));
                         } else {
@@ -105,7 +103,7 @@ fn part2(ins: &[Instruction]) -> i64 {
                             out.push((n, hi));
                         }
                     }
-                    Cond::GT(n) => {
+                    Some(Cond::GT(n)) => {
                         if n > hi {
                             out.push((lo, hi));
                         } else {
@@ -115,7 +113,7 @@ fn part2(ins: &[Instruction]) -> i64 {
                         }
                     }
                 }
-                out.into_par_iter()
+                out.into_iter()
             })
             .collect();
         ys.sort();
