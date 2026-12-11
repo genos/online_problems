@@ -26,8 +26,8 @@ parse = either (error "Bad parse") id . A.parseOnly (line `A.sepBy1'` "\n")
     cond = ("<" $> LT_ <|> ">" $> GT_) <*> (" " *> num)
     num = A.signed A.decimal
 
-part1 :: Int -> [Instruction] -> Int
-part1 = foldl' f
+part1 :: [Instruction] -> Int
+part1 = foldl' f 2026
   where
     f acc (I o c) = case c of
       Always -> g acc o
@@ -58,5 +58,5 @@ part2 = IS.size . foldl' f (IS.singleton 2026) . reverse
 
 main :: IO ()
 main = do
-  input <- parse <$> T.readFile "input.txt"
-  traverse_ (print . ($ input)) [part1 2026, part2]
+  input <- parse <$> T.readFile "test.txt"
+  traverse_ (print . ($ input)) [part1, part2]
