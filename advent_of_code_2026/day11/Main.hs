@@ -4,56 +4,38 @@ module Main (main) where
 
 import Control.Applicative ((<|>))
 import Data.Attoparsec.Text qualified as A
-import Data.Foldable (traverse_)
 import Data.Functor (($>))
--- import Data.SBV
 import Data.Text (Text)
 import Data.Text.IO qualified as T
 
-data Instruction = I Imm | C Cond deriving Show
+data Instruction = I {_op :: {-# UNPACK #-} !Op, _cond :: Maybe Cond}
 
-data Imm = Imm {_op :: {-# UNPACK #-} !Op, _val :: {-# UNPACK #-} !Int} deriving Show
+data Op = Add Int | Sub Int
 
-data Cond = Cond {_imm :: !Imm, _cmp :: {-# UNPACK #-} !Cmp, _thresh :: {-# UNPACK #-} !Int} deriving Show
-
-data Op = Add | Sub deriving Show
-
-data Cmp = LT_ | GT_ deriving Show
+data Cond = LT_ Int | GT_ Int
 
 parse :: Text -> [Instruction]
 parse = either (error "Bad parse") id . A.parseOnly (line `A.sepBy1'` "\n")
   where
-    line = "acc = " *> (C <$> cond <|> (I <$> imm))
-    cond = Cond <$> imm <*>  cmp <*> A.signed A.decimal
-    imm =
-      (Imm <$> ("acc + " $> Add) <*> A.signed A.decimal)
-        <|> (Imm Sub <$> (A.signed A.decimal <* " - acc"))
-    cmp = " if acc " *> (("<" $> LT_) <|> (">" $> GT_)) <* " "
+    line = I <$> ("acc = " *> (add <|> sub)) <*> ((" if acc " *> (Just <$> cond)) <|> pure Nothing)
+    add = "acc + " $> Add <*> num
+    sub = Sub <$> num <* " - acc"
+    cond = ("<" $> LT_ <|> ">" $> GT_) <*> (" " *> num)
+    num = A.signed A.decimal
 
 part1 :: [Instruction] -> Int
 part1 = foldl' f 2026
   where
-    f acc = \case
-      I (Imm o v) -> imm acc v o
-      C (Cond (Imm o v) c t) -> case c of
-        LT_ | acc < t -> imm acc v o
-        GT_ | acc > t -> imm acc v o
-        _ -> acc
-    imm acc v = \case
-      Add -> acc + v
-      Sub -> v - acc
-
--- immS :: Op -> SInteger -> SInteger -> SBool
--- immS (Add n) curr next = next .== curr + fromIntegral n
--- immS (Sub n) curr next = next .== fromIntegral n - curr
-
--- condS :: Op -> Pred -> SInteger -> SInteger -> SBool
--- condS op (LT_ n) curr next = ite (curr .< fromIntegral n) (immS op curr next) $ curr .== next
--- condS op (GT_ n) curr next = ite (curr .> fromIntegral n) (immS op curr next) $ curr .== next
-
--- part2 :: [Instruction] -> IO [Maybe Integer]
+    f acc (I o c) = case c of
+      Nothing -> g acc o
+      Just (LT_ n) | acc < n -> g acc o
+      Just (GT_ n) | acc > n -> g acc o
+      _ -> acc
+    g acc = \case
+      Add v -> acc + v
+      Sub v -> v - acc
 
 main :: IO ()
 main = do
   input <- parse <$> T.readFile "input.txt"
-  traverse_ (print . ($ input)) [part1]
+  print $ part1 input

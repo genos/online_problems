@@ -10,7 +10,6 @@ executable day11
   build-depends:
     attoparsec ^>=0.14.4,
     base ^>=4.20.2.0,
-    sbv ^>= 14.9,
     text ^>= 2.1.5,
 
   ghc-options:
