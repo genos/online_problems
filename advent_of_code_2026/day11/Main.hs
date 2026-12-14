@@ -6,8 +6,7 @@ import Control.Applicative (optional, (<|>))
 import Data.Attoparsec.Text qualified as A
 import Data.Foldable (traverse_)
 import Data.Functor (($>))
-import Data.IntSet (IntSet)
-import Data.IntSet qualified as IS
+import Data.List (sort)
 import Data.Text (Text)
 import Data.Text.IO qualified as T
 
@@ -30,33 +29,33 @@ part1 :: [Instruction] -> Int
 part1 = foldl' f 2026
   where
     f acc (I o c) = case c of
-      Nothing -> g acc o
-      Just (LT_ n) | acc < n -> g acc o
-      Just (GT_ n) | acc > n -> g acc o
-      _ -> acc
-    g acc = \case
-      Add v -> acc + v
-      Sub v -> v - acc
+      Just (LT_ n) | acc >= n -> acc
+      Just (GT_ n) | acc <= n -> acc
+      _ -> case o of
+        Add v -> acc + v
+        Sub v -> v - acc
 
-inv :: Op -> Int -> Int
-inv (Add n) y = y - n
-inv (Sub n) y = n - y
-
-preimage :: Instruction -> Int -> IntSet
-preimage (I op Nothing) y = IS.singleton $ inv op y
-preimage (I op (Just c)) y =
-  let x = inv op y
-      applies = case c of LT_ n -> (< n); GT_ n -> (> n)
-      x' = if applies x then IS.singleton x else IS.empty
-      y' = if not (applies y) then IS.singleton y else IS.empty
-   in x' <> y'
-
+-- with help from
+-- https://github.com/LinAGKar/advent-of-code-2026-rust/blob/master/day11/src/main.rs
 part2 :: [Instruction] -> Int
-part2 = IS.size . foldl' f (IS.singleton 2026) . reverse
+part2 = sum . fmap (\(lo, hi) -> hi - lo + 1) . foldl' f [(2026, 2026)] . reverse
   where
-    f ys i = IS.foldl' (\xs y -> xs `IS.union` preimage i y) IS.empty ys
+    f ys (I o c) = merge . sort $ concatMap (g o c) ys
+    g o c (y_lo, y_hi) =
+      let (x_lo, x_hi) = case o of
+            Add n -> (y_lo - n, y_hi - n)
+            Sub n -> (n - y_hi, n - y_lo)
+       in case c of
+            Nothing -> [(x_lo, x_hi)]
+            Just (LT_ n) -> [(y_lo `max` n, y_hi) | y_hi >= n] <> [(x_lo, x_hi `min` pred n) | x_lo < n]
+            Just (GT_ n) -> [(y_lo, y_hi `min` n) | y_lo <= n] <> [(x_lo `max` succ n, x_hi) | x_hi > n]
+    merge [] = []
+    merge [x] = [x]
+    merge ((lo_1, hi_1) : (lo_2, hi_2) : xs)
+      | hi_1 + 1 == lo_2 = (lo_1, hi_2) : merge xs
+      | otherwise = (lo_1, hi_1) : (lo_2, hi_2) : merge xs
 
 main :: IO ()
 main = do
-  input <- parse <$> T.readFile "test.txt"
+  input <- parse <$> T.readFile "input.txt"
   traverse_ (print . ($ input)) [part1, part2]
