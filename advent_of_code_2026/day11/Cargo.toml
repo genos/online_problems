@@ -1,0 +1,16 @@
+[package]
+name = "day11"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"
