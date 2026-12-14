@@ -75,7 +75,7 @@ fn part2(ins: &[Instruction]) -> i64 {
         ys = ys
             .into_iter()
             .flat_map(|(y_lo, y_hi)| {
-                let mut out = vec![];
+                let mut out = Vec::with_capacity(2);
                 let (x_lo, x_hi) = match i.op {
                     Op::Add(n) => (y_lo - n, y_hi - n),
                     Op::Sub(n) => (n - y_hi, n - y_lo),
