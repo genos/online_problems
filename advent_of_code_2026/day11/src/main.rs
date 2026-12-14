@@ -7,21 +7,6 @@ enum Op {
     Sub(i64),
 }
 
-impl Op {
-    fn apply(&self, x: i64) -> i64 {
-        match self {
-            Self::Add(n) => n + x,
-            Self::Sub(n) => n - x,
-        }
-    }
-    fn inv(&self, y: i64) -> i64 {
-        match self {
-            Self::Add(n) => y - n,
-            Self::Sub(n) => n - y,
-        }
-    }
-}
-
 #[derive(PartialEq, Eq, Debug)]
 enum Cond {
     LT(i64),
@@ -73,56 +58,63 @@ impl FromStr for Instruction {
 fn part1(ins: &[Instruction]) -> i64 {
     ins.iter()
         .fold(2026, |acc, Instruction { op, cond }| match cond {
-            None => op.apply(acc),
-            Some(Cond::LT(n)) if acc < *n => op.apply(acc),
-            Some(Cond::GT(n)) if acc > *n => op.apply(acc),
-            _ => acc,
+            Some(Cond::LT(n)) if acc >= *n => acc,
+            Some(Cond::GT(n)) if acc <= *n => acc,
+            _ => match op {
+                Op::Add(n) => n + acc,
+                Op::Sub(n) => n - acc,
+            },
         })
 }
 
+// with help from
+// https://github.com/LinAGKar/advent-of-code-2026-rust/blob/master/day11/src/main.rs
 fn part2(ins: &[Instruction]) -> i64 {
     let mut ys = vec![(2026, 2026)];
     for i in ins.iter().rev() {
-        dbg!(&ys, &i);
         ys = ys
             .into_iter()
-            .flat_map(|(lo, hi)| {
+            .flat_map(|(y_lo, y_hi)| {
                 let mut out = vec![];
-                let (mut i_lo, mut i_hi) = (i.op.inv(lo), i.op.inv(hi));
-                if i_lo > i_hi {
-                    std::mem::swap(&mut i_lo, &mut i_hi);
-                }
+                let (x_lo, x_hi) = match i.op {
+                    Op::Add(n) => (y_lo - n, y_hi - n),
+                    Op::Sub(n) => (n - y_hi, n - y_lo),
+                };
                 match i.cond {
-                    None => out.push((i_lo, i_hi)),
                     Some(Cond::LT(n)) => {
-                        if n < lo {
-                            out.push((lo, hi));
-                        } else {
-                            let m = i.op.inv(n - 1);
-                            out.push((i_lo.min(m), m.max(i_lo)));
-                            out.push((n, hi));
+                        if y_hi >= n {
+                            out.push((y_lo.max(n), y_hi));
+                        }
+                        if x_lo < n {
+                            out.push((x_lo, x_hi.min(n - 1)));
                         }
                     }
                     Some(Cond::GT(n)) => {
-                        if n > hi {
-                            out.push((lo, hi));
-                        } else {
-                            let m = i.op.inv(n);
-                            out.push((lo, n - 1));
-                            out.push((m.min(i_hi), i_hi.max(m)));
+                        if y_lo <= n {
+                            out.push((y_lo, y_hi.min(n)));
+                        }
+                        if x_hi > n {
+                            out.push((x_lo.max(n + 1), x_hi))
                         }
                     }
+                    None => out.push((x_lo, x_hi)),
                 }
                 out.into_iter()
             })
             .collect();
-        ys.sort();
+        ys.sort_unstable();
+        for i in (1..ys.len()).rev() {
+            if ys[i - 1].1 + 1 == ys[i].0 {
+                ys[i - 1].1 = ys[i].1;
+                ys.remove(i);
+            }
+        }
     }
     ys.into_iter().map(|(lo, hi)| hi - lo + 1).sum()
 }
 
 fn main() -> Result<(), Error> {
-    let input = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/", "test.txt"))
+    let input = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/", "input.txt"))
         .context("Can't read file")?
         .lines()
         .map(str::parse::<Instruction>)
